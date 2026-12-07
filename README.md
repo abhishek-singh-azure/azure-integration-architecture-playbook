@@ -101,14 +101,9 @@ flowchart LR
 ## Repository Contents
 
 | Folder / File | Purpose |
-
 | :--- | :--- |
-
 | `docs/adr/001-messaging-service-bus-vs-event-grid.md` | Decision framework for selecting Azure Service Bus vs. Azure Event Grid. |
-
 | `docs/adr/002-logic-apps-standard-vs-azure-functions.md` | Guidelines on when to use Logic Apps Standard vs. Azure Functions (and hybrid patterns). |
-
 | `standards/code-review-checklist.md` | Pull Request governance checklist covering security, Managed Identities, error handling, and performance. |
-
 | `monitoring/app-insights-kql-queries.kql` | Production KQL queries for end-to-end distributed tracing, exception triage, and latency optimization. |
  
