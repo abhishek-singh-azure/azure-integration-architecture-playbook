@@ -1,0 +1,45 @@
+// ============================================================================
+// 1. End-to-End Distributed Trace by Correlation ID
+// Tracks a single transaction across APIM -> Logic Apps -> Azure Functions
+// ============================================================================
+let targetCorrelationId = "REPLACE-WITH-CORRELATION-ID";
+union requests, dependencies, traces, exceptions
+| where timestamp > ago(24h)
+| where operation_Id == targetCorrelationId
+  or customDimensions["CorrelationId"] == targetCorrelationId
+  or customDimensions["x-correlation-id"] == targetCorrelationId
+| project timestamp, itemType, cloud_RoleName, name, resultCode, duration, message, outerMessage
+| order by timestamp asc;
+// ============================================================================
+// 2. Top Integration Exceptions & Failure Count (Last 24 Hours)
+// Identifies recurring errors across Functions and APIs for RCA triage
+// ============================================================================
+exceptions
+| where timestamp > ago(24h)
+| summarize FailureCount = count(), SampleMessage = any(outerMessage)
+   by cloud_RoleName, type, problemId
+| order by FailureCount desc;
+// ============================================================================
+// 3. Slow Downstream Dependencies (Performance Optimization)
+// Flags external APIs, SQL queries, or SOAP backends exceeding 2 seconds (P95)
+// ============================================================================
+dependencies
+| where timestamp > ago(24h)
+| summarize
+   TotalCalls = count(),
+   FailureRatePct = round(100.0 * countif(success == false) / count(), 2),
+   AvgDurationMs = round(avg(duration), 1),
+   P95DurationMs = round(percentile(duration, 95), 1)
+   by target, type, name
+| where P95DurationMs > 2000 or FailureRatePct > 1.0
+| order by P95DurationMs desc;
+// ============================================================================
+// 4. APIM AI Gateway Token Consumption by Agent (Cost & Quota Tracking)
+// Tracks LLM token usage emitted by Azure APIM AI Gateway policies
+// ============================================================================
+customMetrics
+| where timestamp > ago(24h)
+| where name == "Total Tokens"
+| extend AgentName = tostring(customDimensions["AgentName"])
+| summarize TotalTokens = sum(value), RequestCount = count() by AgentName
+| order by TotalTokens desc;
